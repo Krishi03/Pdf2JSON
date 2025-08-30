@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Grobid server
+  grobid:
+    image: lfoppiano/grobid:0.7.3
+    container_name: grobid-server
+    ports:
+      - "8070:8070"
+      - "8071:8071"
+    environment:
+      - JAVA_OPTS=-Xmx4G
+    volumes:
+      - grobid_data:/opt/grobid/grobid-home
+    restart: unless-stopped
+
+
+  # PDF Converter API
+  pdf-converter:
+    build: .
+    container_name: pdf-converter-api
+    ports:
+      - "8000:8000"
+    environment:
+      - GROBID_URL=http://grobid:8070
+      - GROBID_TIMEOUT=60
+      - MAX_FILE_SIZE=50
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - DEBUG=false
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+    depends_on:
+      - grobid
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  grobid_data:
+    driver: local
